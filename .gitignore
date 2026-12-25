@@ -1,0 +1,26 @@
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# Private notes
+PROGRESS.md
+RegressionRadar_Project_Guide.md
+
+# Downloaded reports and databases
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editor and system files
+.vscode/
+.DS_Store
+Thumbs.db
