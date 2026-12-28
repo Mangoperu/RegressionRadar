@@ -1,6 +1,7 @@
-import json
 import time
-from pathlib import Path
+from datetime import date , timedelta
+from radar.store import create_tables, save_reports, saved_days
+
 
 import requests
 
@@ -24,24 +25,26 @@ def get_reports(start, end):
         }
         response = requests.get(URL, headers=HEADERS, params=params, timeout=30)
         response.raise_for_status()
-        items = response.json()["items"]
-        if not items:
-            break
-        reports.extend(items)
-        print(f"Page {page}: {len(items)} reports")
-        page += 1
+        data = response.json()
+        if data["incomplete_results"]:
+            raise RuntimeError(f"GitHub sent an incomplete answer for {start}, run again")
+        reports.extend(data["items"])
         time.sleep(2)  # GitHub allows 30 searches a minute
+        if len(data["items"]) < 100:  # a page that isn't full is the last one
+            break
+        page += 1
     return reports
 
 
 if __name__ == "__main__":
-    day = "2026-03-31"
-    reports = get_reports(day, day)
-
-    file = Path(f"data/{day}.json")
-    file.parent.mkdir(exist_ok=True)
-    file.write_text(json.dumps(reports), encoding="utf-8")
-
-    print("Total:", len(reports))
-    for report in reports[:5]:
-        print(report["number"], report["title"])
+    start_day = date(2026, 1, 1)
+    end_day = date(2026, 12, 27)  # the last full day so far
+    create_tables()
+    done = saved_days()
+    day = start_day
+    while day <= end_day:
+        if str(day) not in done:
+            reports = get_reports(day, day)
+            save_reports(reports)
+            print(day, len(reports))
+        day += timedelta(days=1)
