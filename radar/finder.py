@@ -1,15 +1,13 @@
+from bisect import bisect_left
+
 import bm25s
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
-from langchain_huggingface import HuggingFaceEmbeddings
 
 from radar.clean import clean
+from radar.embeddings import embeddings
 from radar.store import db
 
-embeddings = HuggingFaceEmbeddings(
-    model_name="intfloat/multilingual-e5-small",
-    encode_kwargs={"normalize_embeddings": True},
-)
 vector_store = Chroma(
     collection_name="vscode_reports",
     embedding_function=embeddings,
@@ -64,7 +62,7 @@ def keyword_search(number, title, body, k=5):
     words = bm25s.tokenize(title + "\n" + clean(body), return_ids=False, show_progress=False)[0]
     if not words:
         return []
-    older = numbers.index(number)              # how many reports came before this one
+    older = bisect_left(numbers, number)      # how many reports came before this one
     scores = index.get_scores(words)[:older]  # only older reports, never the future
     best = scores.argsort()[::-1][:k]         # positions of the k highest scores
     return [numbers[i] for i in best]

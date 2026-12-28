@@ -1,0 +1,9 @@
+.git
+.venv
+.env
+data
+PROGRESS.md
+RegressionRadar_Project_Guide.md
+AGENTS.md
+CLAUDE.md
+**/__pycache__

@@ -15,4 +15,8 @@ langchain-huggingface==1.3.0
 langchain-chroma==1.2.0
 bm25s==0.3.17
 
-# Add packages for later phases when you reach them
+# Phases 5 to 9: groups, API and website
+numpy==2.5.5
+fastapi==0.169.1
+uvicorn==0.58.0
+streamlit==1.69.0

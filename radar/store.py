@@ -1,5 +1,5 @@
 import json , sqlite3
-db = sqlite3.connect('data/radar.db')
+db = sqlite3.connect('data/radar.db', check_same_thread=False)  # the API uses more than one thread
 
 
 def create_tables():
