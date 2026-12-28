@@ -38,16 +38,17 @@ def save_cache():
 
 
 def call_gemini(prompt, tries=6):
-    """Call Gemini. If we were too fast for the free limit, wait a minute and try again."""
+    """Call Gemini. If we were too fast or its servers are busy, wait a minute and try again."""
     for attempt in range(tries):
         try:
             return str(model.invoke(prompt).text)
         except Exception as error:
             text = str(error)
             too_fast = "RESOURCE_EXHAUSTED" in text and "PerDay" not in text  # the daily limit won't pass in a minute
-            if not too_fast or attempt == tries - 1:
+            busy = "UNAVAILABLE" in text
+            if not (too_fast or busy) or attempt == tries - 1:
                 raise
-            print("Too many questions this minute, waiting...", flush=True)
+            print("Too many questions or Gemini is busy, waiting...", flush=True)
             time.sleep(60)
 
 

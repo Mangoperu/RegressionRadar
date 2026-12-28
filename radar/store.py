@@ -1,4 +1,7 @@
 import json , sqlite3
+from pathlib import Path
+
+Path('data').mkdir(exist_ok=True)  # a fresh copy of the project has no data folder yet
 db = sqlite3.connect('data/radar.db', check_same_thread=False)  # the API uses more than one thread
 
 

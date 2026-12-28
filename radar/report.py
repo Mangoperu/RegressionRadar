@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import requests
 from langchain_core.exceptions import OutputParserException
 from langchain_core.output_parsers import PydanticOutputParser
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from radar.clean import clean, hide_people, own_words
 from radar.embeddings import embeddings
@@ -27,6 +27,14 @@ class Incident(BaseModel):
     who_is_affected: list[Sentence] = Field(description="1 or 2 sentences about the systems or situations that the reports mention.")
     sample_error: str = Field(description="An error message copied exactly, word for word, from one report. Empty text if there is none.")
     guess: str = Field(description="A possible cause in one sentence, based on the reports and the release notes. Empty text if there is no hint.")
+
+    @field_validator("sample_error", "guess", mode="before")
+    @classmethod
+    def only_the_text(cls, value):
+        """Gemini sometimes sends {"text": ..., "reports": ...} or null here. Keep the text."""
+        if isinstance(value, dict):
+            value = value.get("text")
+        return value or ""
 
 
 parser = PydanticOutputParser(pydantic_object=Incident)
@@ -93,8 +101,8 @@ RELEASE NOTES FOR {version or "an unknown version"}
     try:
         incident = parser.parse(ask(prompt))
     except OutputParserException:
-        incident = Incident(title=name, what_is_broken=[], who_is_affected=[], sample_error="", guess="")
-    return to_markdown(incident, reports, raised, seen_versions, seen_systems, version)
+        incident = None
+    return to_markdown(name, incident, reports, raised, seen_versions, seen_systems, version)
 
 
 def with_links(sentences, allowed):
@@ -108,22 +116,26 @@ def with_links(sentences, allowed):
     return lines or ["- The reports don't say enough."]
 
 
-def to_markdown(incident, reports, raised, seen_versions, seen_systems, version):
+def to_markdown(name, incident, reports, raised, seen_versions, seen_systems, version):
     allowed = {report[0] for report in reports}
     all_text = " ".join(" ".join(f"{title} {body or ''}".lower().split()) for _, title, body, _ in reports)
-    error = " ".join(incident.sample_error.split())
     count = lambda counter: ", ".join(f"{name} ({n})" for name, n in counter.most_common(4)) or "not named in the reports"
     time = lambda t: t[:16].replace("T", " ") + " UTC"
 
     lines = [
-        f"# {hide_people(incident.title)}", "",
+        f"# {hide_people(incident.title if incident else name)}", "",
         f"- **Alarm raised:** {datetime.fromtimestamp(raised * 3600, timezone.utc):%Y-%m-%d %H:%M} UTC",
         f"- **Reports so far:** {len(reports)}, first at {time(reports[0][3])}, last at {time(reports[-1][3])}",
         f"- **VS Code versions named:** {count(seen_versions)}",
         f"- **Systems named:** {count(seen_systems)}", "",
-        "## What is broken", *with_links(incident.what_is_broken, allowed), "",
-        "## Who is affected", *with_links(incident.who_is_affected, allowed), "",
     ]
+    if incident is None:  # say what really happened, don't blame the reports
+        lines += ["The summary could not be written, because the AI's answer was unreadable. Please read the reports below.", ""]
+        incident = Incident(title=name, what_is_broken=[], who_is_affected=[], sample_error="", guess="")
+    else:
+        lines += ["## What is broken", *with_links(incident.what_is_broken, allowed), ""]
+        lines += ["## Who is affected", *with_links(incident.who_is_affected, allowed), ""]
+    error = " ".join(incident.sample_error.split())
     if error and error.lower() in all_text:  # only an error that really is in a report
         lines += ["## Sample error", f"`{hide_people(error)[:300].replace('`', '')}`", ""]
     if incident.guess:

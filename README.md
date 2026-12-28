@@ -43,7 +43,12 @@ Three rules keep it honest:
 | Meaning only | 47.8% |
 | **Both combined** | **55.8%** |
 
-On January to August, the alarm caught 17 of 32 big problems, against 6 for simple word matching. Its final exam is not finished yet. All scores, good and bad, are in [evals/results.md](evals/results.md).
+| Alarm, final exam on 4 months | Big problems caught | Alarms |
+|---|---|---|
+| Simple word matching | 0 of 8 | 6 |
+| **RegressionRadar** | **4 of 8** | 10 |
+
+For 3 of the 4 caught problems, the alarm came 8 to 111 hours before Microsoft closed the main report. The weakest part is the Judge: in the final exam it picked the right older report for 28 of 100 repeats. All scores, good and bad, are in [evals/results.md](evals/results.md).
 
 ## Run it
 

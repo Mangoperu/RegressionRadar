@@ -23,11 +23,18 @@ January to August, 100 random repeats and 100 random reports that nobody marked 
 | | Said "same" | Right by the answer key |
 |---|---|---|
 | 100 repeats | 59 | 38 (the search showed the right group for 62) |
-| 100 other reports | 19 | 0 by definition |
+| 100 other reports | 19 | 0 |
 
 The Judge is too eager. But a first reading, done by AI and not yet by a person, found that about 10 of the 19 "false" matches do look like the same problem that nobody linked.
 
-**Final exam: not finished.** It stopped at the free daily limit of Gemini.
+**Final exam, run once** on September to December, with 100 random repeats and 100 random other reports:
+
+| | Said "same" | Right by the answer key |
+|---|---|---|
+| 100 repeats | 50 | 28 (the search showed the right group for 63) |
+| 100 other reports | 7 | 0 |
+
+So by the answer key, the Judge is right about 28 of the 50 repeats that it matched. Missing links make this number look worse than it is, but nobody has measured by how much. The Judge is the weakest part of the project.
 
 ## 3. Alarm: does it notice the big problems?
 
@@ -40,8 +47,35 @@ The truth list has 32 waves from January to August: problems with 5 or more link
 
 - The first scoring rule counted reports that nobody linked as wrong. With that rule the first version caught 14, and the simple alarm 6. The rule was changed after reading the alarms, for both.
 - "Not supported" doesn't always mean false: some are real problems that nobody linked. Others really are false, such as test plans, robot reports and one person posting the same text five times.
-- A second version fixes those false alarms. **Its test and the final exam are not finished**, for the same reason as above.
+- A second version fixes those false alarms. It was frozen before the exam. To save questions, it was not replayed with Gemini on January to August.
+
+**Final exam, run once** with the second version: September to December, 9,221 reports, 8 waves.
+
+| Final exam | Waves caught | Alarms | Alarms a week that the answer key doesn't support |
+|---|---|---|---|
+| Simple word matching | 0 of 8 | 6 | 0.24 |
+| **RegressionRadar** | **4 of 8** | 10 | 0.30 |
+
+The four waves it caught:
+
+| Problem | Hours after the first linked report | Compared with Microsoft closing the main report |
+|---|---|---|
+| [Icons missing in Remote-SSH](https://github.com/microsoft/vscode/issues/334144) | 47.9 | 111 hours before |
+| [WSL webviews fail with error 401](https://github.com/microsoft/vscode/issues/341396) | 4.5 | 8 hours before |
+| [Copilot Chat very slow after an update](https://github.com/microsoft/vscode/issues/341543) | 37.9 | 21 hours before |
+| [Terminal text extremely small](https://github.com/microsoft/vscode/issues/348261) | 14.9 | 12 hours after |
+
+All 10 alarms were read by AI, not yet by a person: 8 are about one real problem that several people reported. Two of those 8 repeat an earlier alarm in other words, so there are 6 different problems. The other 2 look like one developer filing several related reports, not a wave.
+
+The four missed waves: a broken menu button, a side bar that forgets its width, sign-in prompts with GitHub Enterprise, and a collection of feedback about Copilot's changes.
+
+Eight waves is a small number, so read this as "4 of 8", not as "50% accurate".
+
+## 4. Incident reports and live run
+
+- Four incident reports were written with Gemini, and they are on the website's replay page. In the first one, a person has to correct a link: one sentence names two reports, but only one of them says it. The code checks that a link belongs to the group, not that the report supports the sentence.
+- One live run on 28 December 2026 read the 726 reports of the last 16 days in 2 minutes. It showed Gemini one suspicious group and raised no alarm.
 
 ## Not measured yet
 
-Judge and alarm on the final exam, the second version of the alarm, a check of 50 links by hand, a rating of the incident reports by a person, and two weeks of live running.
+A check of 50 links by hand, a rating of 20 incident reports by a person, and two weeks of live running.

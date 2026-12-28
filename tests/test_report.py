@@ -1,4 +1,4 @@
-from radar import alarm
+from radar import alarm, report
 from radar.group import Report
 from radar.report import Incident, Sentence, to_markdown, versions, with_links
 
@@ -13,7 +13,7 @@ def test_a_sentence_without_a_real_link_is_dropped():
 
 def make(error):
     incident = Incident(title="t", what_is_broken=[], who_is_affected=[], sample_error=error, guess="Maybe a rename.")
-    return to_markdown(incident, ROWS, 0, versions([row[2] for row in ROWS]), versions([]), "1.113")
+    return to_markdown("name", incident, ROWS, 0, versions([row[2] for row in ROWS]), versions([]), "1.113")
 
 
 def test_only_a_real_error_is_shown():
@@ -37,3 +37,17 @@ def test_confirm_drops_made_up_numbers(monkeypatch):
 def test_confirm_survives_a_bad_reply(monkeypatch):
     monkeypatch.setattr(alarm, "ask", lambda prompt: "I can't do that")
     assert alarm.confirm([Report(1, 0, "a", None)]) == ("", [])
+
+
+def test_a_guess_in_another_shape_is_accepted():
+    """Gemini really sent this for clearMarks."""
+    incident = Incident(title="t", what_is_broken=[], who_is_affected=[], sample_error=None, guess={"text": "", "reports": []})
+    assert incident.guess == "" and incident.sample_error == ""
+
+
+def test_an_unreadable_answer_does_not_blame_the_reports(monkeypatch):
+    monkeypatch.setattr(report, "ask", lambda prompt: "I can't do that")
+    monkeypatch.setattr(report, "release_notes", lambda version, problem: [])
+    text = report.write_incident("clearMarks", ROWS, 0)
+    assert "could not be written" in text and "don't say enough" not in text
+    assert "/issues/1)" in text

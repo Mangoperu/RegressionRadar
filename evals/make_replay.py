@@ -10,7 +10,8 @@ from radar.clean import hide_people
 from radar.report import write_incident
 from radar.store import db
 
-CASES = ["clearMarks", "screen shar", "crashes on startup on Linux", "zip file|end of central"]
+CASES = ["WSL webviews", "Extension icons fail", "clearMarks", "Screen shar"]
+PERIODS = [("2026-01-01", "2026-09-01", "building months"), ("2026-09-01", "2027-01-01", "final exam")]
 
 
 def show(hours):
@@ -24,7 +25,7 @@ def make_case(alarm, when):
     hourly = Counter(int(when[n]) for n in alarm["reports"] if when[n] <= alarm["raised"] + 48)
     hours = range(min(hourly), max(hourly) + 1)
     return {
-        "name": hide_people(alarm["problem"]),
+        "name": f"{hide_people(alarm['problem'])} ({alarm['period']})",
         "first": show(min(when[n] for n in alarm["at_alarm"])),
         "raised": show(alarm["raised"]),
         "size": len(alarm["at_alarm"]),
@@ -34,10 +35,11 @@ def make_case(alarm, when):
 
 
 if __name__ == "__main__":
-    start, end = "2026-01-01", "2026-09-01"
-    when = {r.number: r.hours for r in load_reports(start, end)}
-    with open(f"data/alarms_{start}.json", encoding="utf-8") as f:
-        alarms = json.load(f)
+    when, alarms = {}, []
+    for start, end, period in PERIODS:
+        when |= {r.number: r.hours for r in load_reports(start, end)}
+        with open(f"data/alarms_{start}.json", encoding="utf-8") as f:
+            alarms += [alarm | {"period": period} for alarm in json.load(f)]
     cases = []
     for words in sys.argv[1:] or CASES:
         found = next((a for a in alarms if re.search(words, a["problem"], re.IGNORECASE)), None)

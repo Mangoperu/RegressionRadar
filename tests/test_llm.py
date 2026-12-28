@@ -26,6 +26,11 @@ def test_waits_when_we_are_too_fast(monkeypatch):
     assert llm.ask("hi") == "hello"
 
 
+def test_waits_when_gemini_is_busy(monkeypatch):
+    monkeypatch.setattr(llm, "model", FakeModel(RuntimeError("503 UNAVAILABLE"), "hello"))
+    assert llm.ask("hi") == "hello"
+
+
 def test_the_daily_limit_stops_at_once(monkeypatch):
     monkeypatch.setattr(llm, "model", FakeModel(RuntimeError("429 RESOURCE_EXHAUSTED PerDay"), "hello"))
     with pytest.raises(RuntimeError):
