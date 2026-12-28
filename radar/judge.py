@@ -24,7 +24,6 @@ def make_text(number , title , body):
 parser = PydanticOutputParser(pydantic_object=Verdict)  
 
 def judge(number, title, body):
-    """Ask Gemini if one of the old reports is the same problem."""
     prompt = f"""You compare bug reports for VS Code.
     Decide if one of the old reports describes the same problem as the new report.
     Similar words are not enough: it must be the same problem.
@@ -35,7 +34,24 @@ def judge(number, title, body):
     {parser.get_format_instructions()}"""                 # 2. the reports text
 
     reply = ask(prompt)
-    return reply              
+    verdict = parser.parse(reply) 
+    if verdict.answer == "same" and not quotes_are_real(verdict, number, title, body):
+        verdict.answer = "not_enough_info"
+    return verdict
+
+def plain(text):
+    return " ".join(text.lower().split())
+
+
+def quotes_are_real(verdict, number, title, body):
+    old = db.execute("SELECT title, body FROM reports WHERE number = ?", (verdict.match,)).fetchone()
+    if old is None or verdict.match >= number or not verdict.quote_new or not verdict.quote_old:
+        return False
+
+    new_text = plain(title + "\n" + clean(body))
+    old_text = plain(old[0] + "\n" + clean(old[1]))                                              
+    return plain(verdict.quote_new) in new_text and plain(verdict.quote_old)  in old_text       
+
 
 if __name__ == "__main__":
     report = db.execute("SELECT number, title, body FROM reports WHERE number = 306738").fetchone()
